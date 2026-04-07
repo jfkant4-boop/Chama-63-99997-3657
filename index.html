@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Total Controle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { 
+                extend: { colors: { primary: '#3b82f6', darkbg: '#0f172a', darkcard: '#1e293b' }, fontFamily: { sans:['Inter', 'sans-serif'] } } 
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s; }
+        .fade-in { animation: fadeIn 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        .slide-up { animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .glass-card { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.5); }
+        .dark .glass-card { background: rgba(30, 41, 59, 0.8); border: 1px solid rgba(255, 255, 255, 0.05); }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+        .toast-enter { animation: slideInRight 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* Estilo para Impressão */
+        @media print {
+            body { background: white; color: black; }
+            aside, .lg\:hidden, #auth-screen, .toast-enter, button { display: none !important; }
+            #app-screen { display: block !important; height: auto !important; overflow: visible !important; }
+            main { padding: 0 !important; }
+            .glass-card { border: none !important; box-shadow: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 dark:bg-slate-900 dark:text-slate-200 min-h-screen relative">
+
+    <!-- Fundo Animado -->
+    <div class="fixed inset-0 z-[-1] overflow-hidden pointer-events-none">
+        <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-500/20 rounded-full blur-3xl"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-purple-500/20 rounded-full blur-3xl"></div>
+    </div>
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3"></div>
+
+    <!-- ================= LOGIN ================= -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 fade-in">
+        <div class="glass-card p-8 rounded-[2rem] shadow-2xl w-full max-w-md relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600"></div>
+            
+            <div class="text-center mb-6 mt-2">
+                <div class="w-20 h-20 bg-gradient-to-tr from-blue-700 to-indigo-700 text-white rounded-2xl flex items-center justify-center text-4xl mx-auto shadow-xl mb-4 transform rotate-3">
+                    <i class="fa-solid fa-chart-line"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight">Gerenciamento de</h1>
+                <h2 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Total Controle</h2>
+            </div>
+
+            <div class="flex mb-6 bg-slate-200/50 dark:bg-slate-800/80 rounded-xl p-1.5">
+                <button onclick="switchAuthTab('login')" id="tab-login" class="flex-1 py-2.5 rounded-lg bg-white dark:bg-slate-700 shadow-sm text-sm font-bold transition text-slate-800 dark:text-white">Acessar</button>
+                <button onclick="switchAuthTab('register')" id="tab-register" class="flex-1 py-2.5 rounded-lg text-sm font-bold text-slate-500 transition hover:text-slate-700">Novo Usuário</button>
+            </div>
+
+            <form id="form-login" onsubmit="handleLogin(event)" class="slide-up">
+                <div class="mb-4 relative">
+                    <i class="fa-solid fa-user absolute left-4 top-4 text-slate-400"></i>
+                    <input type="text" id="login-user" placeholder="Usuário" class="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-600 outline-none" required>
+                </div>
+                <div class="mb-6 relative">
+                    <i class="fa-solid fa-lock absolute left-4 top-4 text-slate-400"></i>
+                    <input type="password" id="login-pass" placeholder="Senha" class="w-full pl-11 pr-4 py-3.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-600 outline-none" required>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-700 to-indigo-700 text-white font-bold py-4 rounded-xl shadow-lg transform hover:-translate-y-1 transition">Entrar no Sistema</button>
+            </form>
+
+            <form id="form-register" class="hidden slide-up" onsubmit="handleRegister(event)">
+                <div class="mb-4">
+                    <input type="text" id="reg-user" placeholder="Criar Usuário" class="w-full p-3.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-600 outline-none" required>
+                </div>
+                <div class="mb-4">
+                    <input type="password" id="reg-pass" placeholder="Criar Senha" class="w-full p-3.5 rounded-xl bg-white/50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-blue-600 outline-none" required>
+                </div>
+                <div class="mb-6">
+                    <input type="password" id="reg-pin" placeholder="••••" class="w-full p-3.5 rounded-xl bg-red-50/50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 focus:ring-2 focus:ring-red-600 outline-none text-center tracking-widest text-red-600 font-bold" required title="Informe o PIN Administrativo para criar contas">
+                </div>
+                <button type="submit" class="w-full bg-slate-800 text-white font-bold py-4 rounded-xl transition shadow-lg">Autorizar e Cadastrar</button>
+            </form>
+
+            <div class="mt-8 text-center border-t border-slate-200 dark:border-slate-700 pt-4">
+                <p class="text-xs font-bold text-slate-500">🧑‍💻 Desenvolvedor: Pedro Cajado</p>
+                <p class="text-xs text-slate-400"><i class="fa-brands fa-whatsapp text-green-500"></i> (63) 99997-3657</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= APP PRINCIPAL ================= -->
+    <div id="app-screen" class="hidden flex h-screen overflow-hidden fade-in">
+        
+        <!-- Sidebar -->
+        <aside class="w-72 glass-card border-r border-slate-200/50 dark:border-slate-700/50 flex flex-col justify-between hidden lg:flex z-10 m-4 rounded-3xl">
+            <div>
+                <div class="p-6 border-b border-slate-200/50 dark:border-slate-700/50">
+                    <h2 class="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Total Controle</h2>
+                    <p class="text-xs text-slate-500 font-bold uppercase mt-1">Usuário: <span id="display-user" class="text-blue-600"></span></p>
+                </div>
+                <nav class="p-4 space-y-2 mt-2">
+                    <button onclick="navigate('dashboard')" class="w-full text-left px-5 py-3.5 rounded-xl bg-blue-600 text-white shadow-md transition nav-btn font-bold flex items-center gap-3"><i class="fa-solid fa-chart-pie w-6"></i> Dashboard</button>
+                    <button onclick="navigate('lancamento')" class="w-full text-left px-5 py-3.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition nav-btn text-slate-600 dark:text-slate-300 font-bold flex items-center gap-3"><i class="fa-solid fa-plus-circle w-6"></i> Lançamentos</button>
+                    <button onclick="navigate('relatorios')" class="w-full text-left px-5 py-3.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition nav-btn text-slate-600 dark:text-slate-300 font-bold flex items-center gap-3"><i class="fa-solid fa-file-invoice-dollar w-6"></i> Extrato / Relatório</button>
+                    <button onclick="navigate('objetivos')" class="w-full text-left px-5 py-3.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition nav-btn text-slate-600 dark:text-slate-300 font-bold flex items-center gap-3"><i class="fa-solid fa-bullseye w-6 text-orange-500"></i> Meus Objetivos</button>
+                    <button onclick="navigate('config')" class="w-full text-left px-5 py-3.5 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition nav-btn text-slate-600 dark:text-slate-300 font-bold flex items-center gap-3"><i class="fa-solid fa-gear w-6"></i> Ajustes</button>
+                </nav>
+            </div>
+            <div class="p-4 border-t border-slate-200/50 dark:border-slate-700/50 text-center">
+                <button onclick="toggleTheme()" class="w-full text-left px-5 py-3 rounded-xl hover:bg-slate-200/50 dark:hover:bg-slate-800/50 transition font-bold flex items-center gap-3 text-slate-600 dark:text-slate-300 mb-2"><i class="fa-solid fa-moon w-6"></i> Tema</button>
+                <button onclick="logout()" class="w-full text-left px-5 py-3 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition font-bold flex items-center gap-3"><i class="fa-solid fa-right-from-bracket w-6"></i> Sair</button>
+                <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700/50">
+                    <p class="text-[10px] font-bold text-slate-400">DEV. PEDRO CAJADO</p>
+                    <p class="text-[10px] text-slate-400">(63) 99997-3657</p>
+                </div>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto p-4 lg:p-8 scroll-smooth">
+            
+            <div class="lg:hidden glass-card flex justify-between items-center mb-6 p-4 rounded-2xl shadow-sm sticky top-0 z-40">
+                <h2 class="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600">Total Controle</h2>
+                <div class="flex gap-3">
+                    <button onclick="toggleTheme()" class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800"><i class="fa-solid fa-moon"></i></button>
+                    <button onclick="logout()" class="w-10 h-10 rounded-full bg-red-100 text-red-600"><i class="fa-solid fa-power-off"></i></button>
+                </div>
+            </div>
+            <div class="lg:hidden flex gap-2 overflow-x-auto mb-6 pb-2 scrollbar-hide">
+                <button onclick="navigate('dashboard')" class="px-5 py-2 bg-blue-600 text-white rounded-xl whitespace-nowrap text-sm font-bold">Início</button>
+                <button onclick="navigate('lancamento')" class="px-5 py-2 glass-card rounded-xl whitespace-nowrap text-sm font-bold">Lançar</button>
+                <button onclick="navigate('relatorios')" class="px-5 py-2 glass-card rounded-xl whitespace-nowrap text-sm font-bold">Extrato</button>
+                <button onclick="navigate('objetivos')" class="px-5 py-2 glass-card rounded-xl whitespace-nowrap text-sm font-bold text-orange-500">Metas</button>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="view-dashboard" class="slide-up space-y-6">
+                <h2 class="text-3xl font-bold">Visão Geral</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-card p-6 rounded-3xl border-l-4 border-l-green-500 relative overflow-hidden">
+                        <p class="text-sm font-bold text-slate-500 uppercase">Entradas (Pagas)</p>
+                        <h3 class="text-3xl font-black mt-2 text-green-600" id="dash-in">R$ 0,00</h3>
+                    </div>
+                    <div class="glass-card p-6 rounded-3xl border-l-4 border-l-red-500 relative overflow-hidden">
+                        <p class="text-sm font-bold text-slate-500 uppercase">Saídas (Pagas)</p>
+                        <h3 class="text-3xl font-black mt-2 text-red-600" id="dash-out">R$ 0,00</h3>
+                    </div>
+                    <div class="glass-card p-6 rounded-3xl bg-gradient-to-r from-blue-700 to-indigo-700 border-none text-white shadow-xl relative overflow-hidden">
+                        <i class="fa-solid fa-wallet absolute right-4 bottom-4 text-6xl opacity-20"></i>
+                        <p class="text-sm font-bold uppercase text-blue-200">Saldo Atual</p>
+                        <h3 class="text-4xl font-black mt-2" id="dash-total">R$ 0,00</h3>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass-card p-6 rounded-3xl">
+                        <h3 class="text-lg font-bold mb-4">Gastos por Categoria</h3>
+                        <div class="h-64"><canvas id="chartCategorias"></canvas></div>
+                    </div>
+                    <div class="glass-card p-6 rounded-3xl flex flex-col">
+                        <h3 class="text-lg font-bold mb-4">Últimas Movimentações</h3>
+                        <div id="recent-transactions" class="flex-1 overflow-y-auto space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LANÇAMENTO (Com Recorrência) -->
+            <div id="view-lancamento" class="hidden slide-up max-w-4xl mx-auto">
+                <h2 class="text-3xl font-bold mb-6">Novo Registro</h2>
+                <div class="glass-card p-6 md:p-8 rounded-[2rem] shadow-xl">
+                    <div class="flex gap-2 mb-8 bg-slate-200/50 dark:bg-slate-800 p-1.5 rounded-xl w-full md:w-max">
+                        <button type="button" onclick="setTransType('Receita')" id="btn-tipo-rec" class="flex-1 md:w-32 py-2 rounded-lg bg-white shadow-sm text-sm font-bold text-green-600 transition">Receita</button>
+                        <button type="button" onclick="setTransType('Despesa')" id="btn-tipo-des" class="flex-1 md:w-32 py-2 rounded-lg text-sm font-bold text-slate-500 transition">Despesa</button>
+                    </div>
+
+                    <form id="form-lancamento" onsubmit="saveTransaction(event)">
+                        <input type="hidden" id="t-tipo" value="Receita">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-bold mb-2">Valor (R$)</label>
+                                <input type="number" step="0.01" id="t-valor" placeholder="0,00" class="w-full text-3xl font-black p-4 rounded-2xl bg-white/50 dark:bg-slate-800 border border-slate-200 focus:ring-2 focus:ring-blue-600 text-blue-600 outline-none" required>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-bold mb-2">Descrição</label>
+                                <input type="text" id="t-desc" placeholder="Ex: Salário, Internet..." class="w-full p-4 rounded-xl bg-white/50 dark:bg-slate-800 border outline-none font-medium" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold mb-2">Categoria</label>
+                                <select id="t-categoria" class="w-full p-4 rounded-xl bg-white/50 dark:bg-slate-800 border outline-none font-medium">
+                                    <option>Alimentação</option><option>Moradia</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Salário</option><option>Investimentos</option><option>Outros</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold mb-2">Conta/Carteira</label>
+                                <select id="t-conta" class="w-full p-4 rounded-xl bg-white/50 dark:bg-slate-800 border outline-none font-medium">
+                                    <option>Conta Corrente</option><option>Cartão de Crédito</option><option>Dinheiro Vivo</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold mb-2">Data</label>
+                                <input type="date" id="t-data" class="w-full p-4 rounded-xl bg-white/50 dark:bg-slate-800 border outline-none font-medium" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-bold mb-2">Status</label>
+                                <select id="t-status" class="w-full p-4 rounded-xl bg-white/50 dark:bg-slate-800 border outline-none font-medium">
+                                    <option value="Pago">✅ Pago / Recebido</option>
+                                    <option value="Pendente">⏳ Pendente</option>
+                                </select>
+                            </div>
+                            
+                            <!-- Nova Função Extraordinária: Recorrente -->
+                            <div class="md:col-span-2 bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-200 dark:border-blue-800 flex items-center gap-3">
+                                <input type="checkbox" id="t-recorrente" class="w-5 h-5 text-blue-600 rounded">
+                                <label for="t-recorrente" class="text-sm font-bold text-blue-700 dark:text-blue-300 cursor-pointer">
+                                    Repetir lançamento por 12 meses (Gerar carnê anual)
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mt-8 pt-6 border-t border-slate-200 dark:border-slate-700 text-right">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-4 rounded-xl font-black shadow-lg transition">Registrar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- EXTRATO / RELATÓRIO -->
+            <div id="view-relatorios" class="hidden slide-up">
+                <div class="glass-card p-6 rounded-3xl mb-6 flex flex-col md:flex-row justify-between md:items-center gap-4">
+                    <h2 class="text-2xl font-bold">Extrato Completo</h2>
+                    <div class="flex gap-2">
+                        <button onclick="window.print()" class="bg-slate-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md flex items-center gap-2"><i class="fa-solid fa-print"></i> Imprimir PDF</button>
+                        <button onclick="exportToCSV()" class="bg-emerald-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-md flex items-center gap-2"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl overflow-hidden shadow-sm">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-200/50 dark:bg-slate-800/50 text-xs uppercase text-slate-500">
+                            <tr>
+                                <th class="p-4 font-black">Data</th><th class="p-4 font-black">Descrição</th><th class="p-4 font-black">Cat.</th><th class="p-4 font-black text-right">Valor</th><th class="p-4 font-black text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-200 dark:divide-slate-700/50"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- OBJETIVOS / METAS (Nova Função Extraordinária) -->
+            <div id="view-objetivos" class="hidden slide-up max-w-5xl mx-auto">
+                <div class="flex justify-between items-end mb-6">
+                    <h2 class="text-3xl font-bold flex items-center gap-3"><i class="fa-solid fa-bullseye text-orange-500"></i> Meus Objetivos</h2>
+                    <button onclick="document.getElementById('modal-objetivo').classList.remove('hidden')" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-orange-500/30 transition">+ Novo Objetivo</button>
+                </div>
+
+                <div id="goals-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Cards preenchidos via JS -->
+                </div>
+
+                <!-- Modal Criar Objetivo -->
+                <div id="modal-objetivo" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+                    <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl w-full max-w-md shadow-2xl relative">
+                        <h3 class="text-2xl font-bold mb-6">Criar Novo Objetivo</h3>
+                        <input type="text" id="g-nome" placeholder="Nome (Ex: Trocar de Carro)" class="w-full p-4 mb-4 rounded-xl border outline-none font-bold bg-slate-50 dark:bg-slate-700">
+                        <input type="number" id="g-valor" placeholder="Valor Alvo (R$)" class="w-full p-4 mb-6 rounded-xl border outline-none font-bold bg-slate-50 dark:bg-slate-700">
+                        <div class="flex gap-3">
+                            <button onclick="document.getElementById('modal-objetivo').classList.add('hidden')" class="flex-1 bg-slate-200 dark:bg-slate-700 py-3 rounded-xl font-bold">Cancelar</button>
+                            <button onclick="saveGoal()" class="flex-1 bg-orange-500 text-white py-3 rounded-xl font-bold">Salvar Objetivo</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AJUSTES -->
+            <div id="view-config" class="hidden slide-up max-w-2xl mx-auto">
+                <h2 class="text-3xl font-bold mb-6">Configurações</h2>
+                <div class="bg-red-50 p-8 rounded-3xl border border-red-200 text-center">
+                    <i class="fa-solid fa-triangle-exclamation text-4xl text-red-500 mb-4"></i>
+                    <h3 class="text-xl font-black text-red-600 mb-2">Zerar Sistema</h3>
+                    <p class="text-sm text-red-500 mb-6">Apaga todos os registros desta conta permanentemente.</p>
+                    <button onclick="clearAllData()" class="bg-red-600 text-white px-6 py-3 rounded-xl font-bold shadow-lg">Apagar Tudo</button>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        if(!localStorage.getItem('users')) localStorage.setItem('users', JSON.stringify([{user: 'admin', pass: '4455'}]));
+        if(!localStorage.getItem('transactions')) localStorage.setItem('transactions', JSON.stringify([]));
+        if(!localStorage.getItem('goals')) localStorage.setItem('goals', JSON.stringify([]));
+
+        let currentUser = null; let chartCatInstance = null;
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `bg-blue-600 text-white px-5 py-3.5 rounded-2xl shadow-xl flex items-center gap-3 toast-enter text-sm font-bold z-50`;
+            toast.innerHTML = `<i class="fa-solid fa-bell"></i> ${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+
+        function switchAuthTab(tab) {
+            document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('form-register').classList.toggle('hidden', tab !== 'register');
+            const l = document.getElementById('tab-login'), r = document.getElementById('tab-register');
+            if(tab === 'login') { l.className="flex-1 py-2.5 rounded-lg bg-white shadow-sm text-sm font-bold text-slate-800"; r.className="flex-1 py-2.5 rounded-lg text-sm font-bold text-slate-500"; }
+            else { r.className="flex-1 py-2.5 rounded-lg bg-white shadow-sm text-sm font-bold text-slate-800"; l.className="flex-1 py-2.5 rounded-lg text-sm font-bold text-slate-500"; }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-user').value, p = document.getElementById('login-pass').value;
+            const users = JSON.parse(localStorage.getItem('users'));
+            if(users.find(x => x.user === u && x.pass === p)) {
+                currentUser = u; document.getElementById('display-user').innerText = u;
+                document.getElementById('auth-screen').classList.add('hidden'); document.getElementById('app-screen').classList.remove('hidden');
+                document.getElementById('t-data').valueAsDate = new Date();
+                navigate('dashboard'); showToast(`Bem-vindo, ${u}!`);
+            } else alert("Credenciais inválidas!");
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const u = document.getElementById('reg-user').value, p = document.getElementById('reg-pass').value, pin = document.getElementById('reg-pin').value;
+            if(pin !== '1212') return alert("PIN Administrativo incorreto!");
+            let users = JSON.parse(localStorage.getItem('users'));
+            if(users.find(x => x.user === u)) return alert("Usuário já existe!");
+            users.push({user: u, pass: p}); localStorage.setItem('users', JSON.stringify(users));
+            showToast("Conta criada!"); switchAuthTab('login');
+        }
+        function logout() { location.reload(); }
+        function toggleTheme() { document.documentElement.classList.toggle('dark'); if(chartCatInstance) chartCatInstance.update(); }
+
+        function navigate(view) {['dashboard', 'lancamento', 'relatorios', 'objetivos', 'config'].forEach(v => document.getElementById('view-' + v).classList.add('hidden'));
+            document.getElementById('view-' + view).classList.remove('hidden');
+            if(view === 'dashboard' || view === 'relatorios') updateDashboard();
+            if(view === 'objetivos') renderGoals();
+        }
+
+        function setTransType(type) {
+            document.getElementById('t-tipo').value = type;
+            const bR = document.getElementById('btn-tipo-rec'), bD = document.getElementById('btn-tipo-des');
+            if(type === 'Receita') { bR.className="flex-1 md:w-32 py-2 rounded-lg bg-white shadow-sm text-sm font-bold text-green-600"; bD.className="flex-1 md:w-32 py-2 rounded-lg text-sm font-bold text-slate-500"; }
+            else { bD.className="flex-1 md:w-32 py-2 rounded-lg bg-white shadow-sm text-sm font-bold text-red-500"; bR.className="flex-1 md:w-32 py-2 rounded-lg text-sm font-bold text-slate-500"; }
+        }
+
+        function saveTransaction(e) {
+            e.preventDefault();
+            let allT = JSON.parse(localStorage.getItem('transactions'));
+            const tipo = document.getElementById('t-tipo').value;
+            const baseTrans = {
+                user: currentUser, tipo: tipo, valor: parseFloat(document.getElementById('t-valor').value),
+                desc: document.getElementById('t-desc').value, categoria: document.getElementById('t-categoria').value,
+                conta: document.getElementById('t-conta').value, status: document.getElementById('t-status').value
+            };
+            
+            const dataBase = new Date(document.getElementById('t-data').value + 'T00:00:00');
+            const recorrente = document.getElementById('t-recorrente').checked;
+            
+            let repeticoes = recorrente ? 12 : 1;
+            
+            for(let i=0; i<repeticoes; i++) {
+                let novaData = new Date(dataBase);
+                novaData.setMonth(novaData.getMonth() + i);
+                let mesStr = String(novaData.getMonth() + 1).padStart(2, '0');
+                let diaStr = String(novaData.getDate()).padStart(2, '0');
+                let strData = `${novaData.getFullYear()}-${mesStr}-${diaStr}`;
+                
+                let numDaParcela = recorrente ? ` (${i+1}/12)` : "";
+                
+                allT.push({...baseTrans, id: Date.now() + i, data: strData, desc: baseTrans.desc + numDaParcela});
+            }
+
+            localStorage.setItem('transactions', JSON.stringify(allT));
+            document.getElementById('form-lancamento').reset(); document.getElementById('t-data').valueAsDate = new Date();
+            showToast(recorrente ? "12 Lançamentos registrados!" : "Registrado com sucesso!"); navigate('relatorios');
+        }
+
+        function toggleStatus(id) {
+            let allT = JSON.parse(localStorage.getItem('transactions'));
+            let t = allT.find(x => x.id === id);
+            if(t) { t.status = t.status === 'Pago' ? 'Pendente' : 'Pago'; localStorage.setItem('transactions', JSON.stringify(allT)); updateDashboard(); }
+        }
+
+        const fmt = (v) => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+
+        function updateDashboard() {
+            let allT = JSON.parse(localStorage.getItem('transactions'));
+            let myT = allT.filter(t => t.user === currentUser);
+            
+            let myTPago = myT.filter(t => t.status === 'Pago');
+            let inc = myTPago.filter(t=>t.tipo==='Receita').reduce((a,b)=>a+b.valor,0);
+            let exp = myTPago.filter(t=>t.tipo==='Despesa').reduce((a,b)=>a+b.valor,0);
+            document.getElementById('dash-in').innerText = fmt(inc); document.getElementById('dash-out').innerText = fmt(exp); document.getElementById('dash-total').innerText = fmt(inc-exp);
+
+            let tbody = document.getElementById('table-body'); tbody.innerHTML = '';
+            myT.sort((a,b) => new Date(b.data) - new Date(a.data)).forEach(t => {
+                let color = t.tipo === 'Receita' ? 'text-green-600' : 'text-red-600';
+                let stBadge = t.status === 'Pago' ? `<span onclick="toggleStatus(${t.id})" class="cursor-pointer bg-green-100 text-green-700 px-2 py-1 rounded-md text-xs font-bold">Pago</span>` : `<span onclick="toggleStatus(${t.id})" class="cursor-pointer bg-orange-100 text-orange-700 px-2 py-1 rounded-md text-xs font-bold">Pend.</span>`;
+                tbody.innerHTML += `<tr><td class="p-4 text-sm">${t.data.split('-').reverse().join('/')}</td><td class="p-4 font-bold">${t.desc}</td><td class="p-4 text-sm">${t.categoria}</td><td class="p-4 text-right font-black ${color}">${t.tipo==='Receita'?'+':'-'}${fmt(t.valor)}</td><td class="p-4 text-center">${stBadge}</td></tr>`;
+            });
+
+            let recDiv = document.getElementById('recent-transactions'); recDiv.innerHTML = '';
+            myT.sort((a,b)=>new Date(b.data)-new Date(a.data)).slice(0,4).forEach(t => {
+                recDiv.innerHTML += `<div class="flex justify-between p-3 border border-slate-200 dark:border-slate-700 rounded-xl"><div><p class="font-bold text-sm">${t.desc}</p><p class="text-xs text-slate-500">${t.data.split('-').reverse().join('/')}</p></div><p class="font-black ${t.tipo==='Receita'?'text-green-500':'text-red-500'}">${fmt(t.valor)}</p></div>`;
+            });
+
+            let catM = {}; myTPago.filter(t=>t.tipo==='Despesa').forEach(t => { catM[t.categoria] = (catM[t.categoria] || 0) + t.valor; });
+            const ctx = document.getElementById('chartCategorias').getContext('2d');
+            if(chartCatInstance) chartCatInstance.destroy();
+            chartCatInstance = new Chart(ctx, { type: 'doughnut', data: { labels: Object.keys(catM), datasets:[{ data: Object.values(catM), backgroundColor:['#3b82f6', '#8b5cf6', '#ec4899', '#f43f5e', '#f59e0b', '#10b981'], borderWidth:0 }] }, options: { responsive: true, maintainAspectRatio: false, cutout: '70%', plugins: {legend:{display:false}} } });
+        }
+
+        // --- SISTEMA DE METAS/OBJETIVOS ---
+        function saveGoal() {
+            let nome = document.getElementById('g-nome').value; let alvo = parseFloat(document.getElementById('g-valor').value);
+            if(!nome || !alvo) return alert("Preencha tudo!");
+            let goals = JSON.parse(localStorage.getItem('goals'));
+            goals.push({ id: Date.now(), user: currentUser, nome: nome, alvo: alvo, atual: 0 });
+            localStorage.setItem('goals', JSON.stringify(goals));
+            document.getElementById('modal-objetivo').classList.add('hidden');
+            renderGoals(); showToast("Objetivo Criado!");
+        }
+
+        function addFundsGoal(id) {
+            let valor = parseFloat(prompt("Valor para guardar neste objetivo:"));
+            if(valor > 0) {
+                let goals = JSON.parse(localStorage.getItem('goals'));
+                let g = goals.find(x => x.id === id); g.atual += valor;
+                localStorage.setItem('goals', JSON.stringify(goals)); renderGoals();
+            }
+        }
+
+        function renderGoals() {
+            let goals = JSON.parse(localStorage.getItem('goals')).filter(g => g.user === currentUser);
+            let div = document.getElementById('goals-container'); div.innerHTML = '';
+            if(goals.length === 0) div.innerHTML = `<p class="text-slate-500">Nenhum objetivo cadastrado. Comece agora!</p>`;
+            goals.forEach(g => {
+                let p = Math.min((g.atual / g.alvo) * 100, 100);
+                div.innerHTML += `
+                    <div class="glass-card p-6 rounded-3xl border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-lg">${g.nome}</h3>
+                            <button onclick="addFundsGoal(${g.id})" class="bg-slate-200 text-slate-800 px-3 py-1 rounded-lg text-sm font-bold hover:bg-slate-300">+ Guardar</button>
+                        </div>
+                        <p class="text-sm text-slate-500 mb-2">Já guardou: <b class="text-slate-800 dark:text-white">${fmt(g.atual)}</b> de ${fmt(g.alvo)}</p>
+                        <div class="w-full bg-slate-200 rounded-full h-3"><div class="bg-orange-500 h-3 rounded-full" style="width: ${p}%"></div></div>
+                        <p class="text-right text-xs font-bold mt-1 text-orange-500">${p.toFixed(1)}%</p>
+                    </div>`;
+            });
+        }
+
+        function clearAllData() { if(confirm("Apagar tudo?")) { localStorage.setItem('transactions', JSON.stringify([])); localStorage.setItem('goals', JSON.stringify([])); logout(); } }
+        function exportToCSV() { let csv = "Data,Descricao,Categoria,Valor\n"; JSON.parse(localStorage.getItem('transactions')).filter(t=>t.user===currentUser).forEach(t => {csv+=`${t.data},${t.desc},${t.categoria},${t.valor}\n`}); const a = document.createElement('a'); a.href = window.URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = `Relatorio.csv`; a.click(); }
+    </script>
+</body>
+</html>
